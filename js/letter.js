@@ -16,7 +16,7 @@ export function makeLetter(box, W, calm) {
       const el = make('div', 'flap'), front = make('div', 'front'), copy = sheet.cloneNode(true), shade = make('div', 'shade');
       el.setAttribute('aria-hidden', 'true'); el.style.cssText = `top:${i * F}px;height:${F + .6}px;transform-origin:50% ${1.5 * F - i * F}px`;
       copy.style.cssText = `top:${-i * F}px;height:${H}px;--fold:${F}px`; front.append(copy, shade); el.append(front);
-      if (i !== 1) { const back = make('div', 'back'); if (i === 0) back.append(make('p', 'outside', W.to.replace(/[,.\s]+$/, '')), lotus('seal')); el.append(back); }
+      if (i !== 1) { const back = make('div', 'back'); if (i === 0) back.append(make('p', 'outside', W.to.replace(/[,.\s]+$/, '')), Object.assign(new Image(), { className: 'seal', src: 'assets/seal.svg', alt: '', width: 200, height: 200 })); el.append(back); }
       return { el, shade };
     });
     box.append(flaps[1].el, flaps[2].el, flaps[0].el); // painted in this order: the name ends up on top

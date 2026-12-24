@@ -6,7 +6,7 @@ import { shader, skyGLSL, litGLSL } from './glsl.js';
 export function makeWater(refl) {
   const rip = Array.from({ length: 8 }, () => new T.Vector4(0, 0, -99, 0));
   const m = shader({
-    uniforms: { uRefl: { value: refl }, uRip: { value: rip }, uDeep: { value: new T.Vector3(.02, .05, .16) }, uCalm: { value: 1 }, uSpec: { value: 1 } },
+    uniforms: { uRefl: { value: refl }, uRip: { value: rip }, uDeep: { value: new T.Vector3(.07, .03, .17) }, uCalm: { value: 1 }, uSpec: { value: 1 } },
     vertexShader: `varying vec3 vP; void main(){ vec4 w=modelMatrix*vec4(position,1.); vP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
     fragmentShader: skyGLSL + litGLSL + `
       varying vec3 vP; uniform sampler2D uRefl,uNoise; uniform vec2 uRes; uniform vec4 uRip[8]; uniform vec3 uDeep; uniform float uCalm,uSpec;
@@ -23,18 +23,16 @@ export function makeWater(refl) {
         vec2 off=vec2(n.x*mix(.016,.006,far), n.y*mix(.052,.030,far))*uCalm;
         vec3 refl=texture2D(uRefl,clamp(suv+off,.001,.999)).rgb;
         float fres=mix(.34,.97,pow(1.-clamp(V.y,0.,1.),2.4));
-        vec3 warm=lampLight(vP,vec3(0.,1.,0.));
         vec3 body=uDeep+uMid*.10; 
-        vec3 c=mix(body,refl*vec3(.90,.94,1.02),fres);
-        float wl=clamp(warm.r*.62,0.,1.); c=mix(c,c*vec3(1.05,.72,.55)+vec3(.62,.27,.06)*wl,wl*.62);
+        vec3 c=mix(body,refl*vec3(.95,.93,1.0),fres);
         /* moon glitter */
         vec3 N=normalize(vec3(n.x*.30,1.,n.y*.30)); vec3 R=reflect(-V,N);
         float s=max(dot(R,uMoonDir),0.); c+=uMoonCol*(pow(s,520.)*.55+pow(s,70.)*.035)*uMoonPow*uSpec;
         /* brush-drawn water lines, the way a miniature painter does them */
         float h=texture2D(uNoise,p*vec2(.085,.13)+vec2(.002,.004)*uTime+n*.004).b;
         float f=h*15., fw=fwidth(f); float ln=(1.-smoothstep(.03,.03+fw*1.25,abs(fract(f)-.5)))*(1.-smoothstep(.22,.6,fw));
-        c+=(uHor*.35+uMid*.30+warm*vec3(.75,.50,.25))*ln*.20*(1.-smoothstep(2.,15.,dist));
-        c+=(uMoonCol*.16*uMoonPow+uHor*.12+warm*.25)*hi;
+        c+=(uHor*.35+uMid*.30)*ln*.20*(1.-smoothstep(2.,15.,dist));
+        c+=(uMoonCol*.16*uMoonPow+uHor*.12)*hi;
         vec3 hz=skyColor(vec3(-V.x,.012,-V.z)); c=mix(c,hz,fogAmt(dist)*.82);
         gl_FragColor=vec4(tone(c),1.); }`,
   });

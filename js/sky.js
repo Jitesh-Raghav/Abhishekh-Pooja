@@ -1,5 +1,5 @@
 import * as T from '../vendor/three.js';
-import { shader, skyGLSL, GLOW } from './glsl.js';
+import { shader, skyGLSL, heartGLSL, GLOW } from './glsl.js';
 
 const quad = () => new T.PlaneGeometry(2, 2);
 
@@ -49,30 +49,32 @@ export function makeStars(rng, n = 1100) {
   const o = new T.Points(g, m); o.frustumCulled = false; o.renderOrder = -90; return o;
 }
 
-/* The moon: a screen-facing disc shaded as a sphere so any phase can be drawn. */
+/* The moon: a screen-facing disc shaded as a sphere so any phase can be drawn. Turn uHeart
+   up and the same moon, craters and all, becomes a heart; uBeat makes it swell. */
 export function makeMoon(tex, photo) {
   const grp = new T.Group();
   const uni = {
     uC: { value: new T.Vector3() }, uR: { value: 10 }, uTex: { value: tex }, uPhase: { value: Math.PI }, uTint: { value: new T.Vector3(1, .96, .88) },
-    uPhotoTex: { value: photo }, uPhoto: { value: 0 }, uIn: { value: 1 }, uGain: { value: 1 },
+    uPhotoTex: { value: photo }, uPhoto: { value: 0 }, uIn: { value: 1 }, uGain: { value: 1 }, uHeart: { value: 0 }, uBeat: { value: 0 },
   };
-  const vs = (k) => `varying vec2 vQ; uniform vec3 uC; uniform float uR,uMirror;
-    void main(){ vQ=position.xy*${k}; vec4 c=modelMatrix*vec4(uC,1.); vec4 mv=viewMatrix*c; mv.xy+=vQ*vec2(1.,uMirror)*uR; gl_Position=projectionMatrix*mv; }`;
+  const vs = (k) => `varying vec2 vQ; uniform vec3 uC; uniform float uR,uMirror,uBeat;
+    void main(){ vQ=position.xy*${k}; vec4 c=modelMatrix*vec4(uC,1.); vec4 mv=viewMatrix*c; mv.xy+=vQ*vec2(1.,uMirror)*uR*(1.+uBeat); gl_Position=projectionMatrix*mv; }`;
   const disc = new T.Mesh(quad(), shader({
-    transparent: true, depthWrite: false, uniforms: uni, vertexShader: vs('1.03'),
-    fragmentShader: `varying vec2 vQ; uniform sampler2D uTex,uPhotoTex; uniform float uPhase,uPhoto,uGain,uIn,uMirror; uniform vec3 uTint,uTop,uMid;
-      void main(){ float r=length(vQ); float fw=fwidth(r); float a=1.-smoothstep(1.-fw*1.5,1.,r); if(a<=0.) discard;
+    transparent: true, depthWrite: false, uniforms: uni, vertexShader: vs('1.26'),
+    fragmentShader: heartGLSL + `varying vec2 vQ; uniform sampler2D uTex,uPhotoTex; uniform float uPhase,uPhoto,uGain,uIn,uMirror,uHeart; uniform vec3 uTint,uTop,uMid;
+      void main(){ float s=mix(length(vQ)-1.,heartD(vQ),uHeart); float fw=fwidth(s); float a=1.-smoothstep(-fw*1.5,0.,s); if(a<=0.) discard; float r=clamp(1.+s,0.,1.);
         float z=sqrt(max(0.,1.-dot(vQ,vQ))); vec3 n=vec3(vQ,z);
-        float t=texture2D(uTex,vQ*.494+.5).r;
+        float t=texture2D(uTex,vQ*mix(.494,.392,uHeart)+.5).r; t=mix(t,.42+.52*t,uHeart);
         vec3 L=vec3(sin(uPhase),0.,-cos(uPhase));
         float ndl=dot(n,L); float full=smoothstep(.55,1.,-cos(uPhase));
         float lit=mix(smoothstep(-.05,.30,ndl), 1.-.10*r*r*r*r, full);
         vec3 col=mix(uTint*vec3(.75,.71,.77), min(uTint*1.10,vec3(1.)), smoothstep(.0,.88,t))*lit;
         vec3 dark=(uTop*.70+uMid*.16+vec3(.05,.06,.09)*t)*(1.-lit); /* earthshine */
+        float puff=1.-pow(clamp(1.+s*1.5,0.,1.),2.4); vec2 hl=vQ-vec2(-.50,.44); col*=mix(1.,.80+.26*puff,uHeart); col+=uTint*exp(-dot(hl,hl)*9.)*.17*uHeart; col*=1.+uHeart*(.02+.07*exp(-dot(vQ,vQ)*1.6));
         col=(col+dark)*uGain;
         if(uMirror<0.) col=uTint*1.08*lit;
         if(uPhoto>0.){
-          vec3 ph=texture2D(uPhotoTex,vQ*.5+.5).rgb;
+          vec3 ph=texture2D(uPhotoTex,vQ*mix(.5,.437,uHeart)+.5).rgb;
           /* the picture arrives like the moon does: from one edge, softly */
           float sweep=smoothstep(0.,1.,(uPhoto*3.3-1.25)-(vQ.x*.9-vQ.y*.35));
           float rimv=smoothstep(.80,1.02,r); ph=mix(ph, ph*uTint*(.55+.6*t), rimv*.75);
@@ -81,13 +83,13 @@ export function makeMoon(tex, photo) {
         gl_FragColor=vec4(col,a*(uMirror<0.?uIn:1.)); }`,
   }));
   const halo = new T.Mesh(quad(), shader({
-    ...GLOW, uniforms: { uC: uni.uC, uR: uni.uR, uHalo: { value: 1 }, uTint: uni.uTint, uIn: uni.uIn },
+    ...GLOW, uniforms: { uC: uni.uC, uR: uni.uR, uHalo: { value: 1 }, uTint: uni.uTint, uIn: uni.uIn, uHeart: uni.uHeart, uBeat: uni.uBeat },
     vertexShader: vs('6.0'),
-    fragmentShader: `varying vec2 vQ; uniform float uHalo,uIn,uMirror; uniform vec3 uTint;
-      void main(){ float r=length(vQ); float d=max(r-.96,0.);
-        float g=.24*exp(-d*3.8)+.12*exp(-d*1.25); g*=1.-smoothstep(4.2,6.,r); g*=smoothstep(.90,1.,r)*.85+.15;
+    fragmentShader: heartGLSL + `varying vec2 vQ; uniform float uHalo,uIn,uMirror,uHeart; uniform vec3 uTint;
+      void main(){ float r=length(vQ), s=mix(r-1.,heartD(vQ),uHeart); float d=max(s+.04,0.);
+        float g=.24*exp(-d*3.8)+.12*exp(-d*1.25); g*=1.+.85*uHeart; g*=1.-smoothstep(4.2,6.,r); g*=smoothstep(-.10,0.,s)*.85+.15;
         /* two faint painted rings */
-        float h1=(r-1.42)*10., h2=(r-1.98)*8.; g+=.030*exp(-h1*h1)+.022*exp(-h2*h2);
+        float h1=(r-1.42)*10., h2=(r-1.98)*8.; g+=(.030*exp(-h1*h1)+.022*exp(-h2*h2))*(1.-uHeart);
         gl_FragColor=vec4(uTint*g*uHalo*(uMirror<0.?uIn:1.),1.); }`,
   }));
   disc.frustumCulled = halo.frustumCulled = false; halo.renderOrder = -80; disc.renderOrder = -79;
@@ -114,16 +116,16 @@ export function makeShore(rng) {
   for (let cx = 20; cx < W; cx += R(66, 150)) {
     if (gap(cx)) continue;
     const side = Math.min(1, Math.abs(cx - W / 2) / 900), h = R(60, 120) * (.62 + .75 * side), w = R(70, 150), k = rng();
-    const steps = 6; for (let s = 0; s < steps; s++) { const sw = w * (1.5 - s * .08), sy = base - s * 7; x.fillRect(cx - sw / 2, sy - 7, sw, 7.5); for (let l = 0; l < sw / 9; l++) if (s % 2 === 0 && rng() > .30) lights.push([cx - sw / 2 + l * 9 + R(0, 1.5), sy - 8, R(.75, 1.15)]); }
+    const steps = 6; for (let s = 0; s < steps; s++) { const sw = w * (1.5 - s * .08), sy = base - s * 7; x.fillRect(cx - sw / 2, sy - 7, sw, 7.5); for (let l = 0; l < sw / 9; l++) if (s % 2 === 0 && rng() > .84) lights.push([cx - sw / 2 + l * 9 + R(0, 1.5), sy - 8, R(.75, 1.15)]); }
     const y0 = base - steps * 7;
-    if (k < .42) { x.fillRect(cx - w * .42, y0 - h * .34, w * .84, h * .35); shikhara(cx, w * .52, h * 1.35, y0 - h * .30); shikhara(cx - w * .32, w * .24, h * .62, y0 - h * .30); shikhara(cx + w * .32, w * .24, h * .62, y0 - h * .30); for (let j = 0; j < 4; j++) lights.push([cx + (j - 1.5) * w * .18, y0 - h * .13, 1.6]); }
-    else if (k < .78) { x.fillRect(cx - w * .5, y0 - h * .62, w, h * .63); chhatri(cx - w * .36, w * .24, y0 - h * .61); chhatri(cx + w * .36, w * .24, y0 - h * .61); chhatri(cx, w * .32, y0 - h * .61); for (let f = 0; f < 3; f++) for (let j = 0; j < 6; j++) if (rng() > .38) lights.push([cx + (j - 2.5) * w * .15, y0 - h * (.12 + f * .17), 1.7]); }
+    if (k < .42) { x.fillRect(cx - w * .42, y0 - h * .34, w * .84, h * .35); shikhara(cx, w * .52, h * 1.35, y0 - h * .30); shikhara(cx - w * .32, w * .24, h * .62, y0 - h * .30); shikhara(cx + w * .32, w * .24, h * .62, y0 - h * .30); for (let j = 1; j < 3; j++) lights.push([cx + (j - 1.5) * w * .18, y0 - h * .13, 1.5]); }
+    else if (k < .78) { x.fillRect(cx - w * .5, y0 - h * .62, w, h * .63); chhatri(cx - w * .36, w * .24, y0 - h * .61); chhatri(cx + w * .36, w * .24, y0 - h * .61); chhatri(cx, w * .32, y0 - h * .61); for (let f = 0; f < 3; f++) for (let j = 0; j < 6; j++) if (rng() > .74) lights.push([cx + (j - 2.5) * w * .15, y0 - h * (.12 + f * .17), 1.7]); }
     else if (k < .9) { tree(cx, h * .42, y0 + 6); tree(cx + w * .3, h * .34, y0 + 6); }
     else { palm(cx, h * 1.25, y0 + 6); palm(cx + 26, h * .95, y0 + 6); }
   }
   x.fillRect(0, base - 5, W, 12);
   x.globalCompositeOperation = 'lighter';
-  for (let i = 0; i < 150; i++) { const cx = R(0, W); lights.push([cx, base - R(1, 9), R(.8, 1.5)]); }
+  for (let i = 0; i < 150; i++) { const l = [R(0, W), base - R(1, 9), R(.8, 1.5)]; if (i % 6 === 0) lights.push(l); }
   for (const [lx, ly, s] of lights) { const g = x.createRadialGradient(lx, ly, 0, lx, ly, s * 5.5); g.addColorStop(0, 'rgba(0,0,255,1)'); g.addColorStop(.18, 'rgba(0,0,255,.75)'); g.addColorStop(.4, 'rgba(0,0,255,.20)'); g.addColorStop(1, 'rgba(0,0,255,0)'); x.fillStyle = g; x.fillRect(lx - s * 6, ly - s * 6, s * 12, s * 12); }
   const t = new T.CanvasTexture(c); t.colorSpace = T.NoColorSpace; t.premultiplyAlpha = true; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.wrapS = T.RepeatWrapping;
   const Rr = 62, arc = 2.6, hgt = Rr * arc * H / W, seg = 48, pos = [], uv = [], id = [];

@@ -13,8 +13,6 @@ export const U = {
   uMoonCol: { value: new T.Vector3() }, uMoonDir: { value: new T.Vector3(0, .3, -1) },
   uMoonPow: { value: 1 },
   uFogD: { value: .03 },
-  uWarm: { value: 1 },
-  uGlow: { value: null }, uGlowO: { value: new T.Vector2() }, uGlowS: { value: new T.Vector2(1, 1) },
   uNoise: { value: null },
 };
 
@@ -32,16 +30,34 @@ export const skyGLSL = /* glsl */`
   }
 `;
 
-export const litGLSL = /* glsl */`
-  uniform float uTime,uMirror,uWarm,uFogD; uniform sampler2D uGlow; uniform vec2 uGlowO,uGlowS;
-  /* warm light from every lit lamp, baked into a tiny top-down map */
-  vec3 lampLight(vec3 P, vec3 N){
-    vec4 g = texture2D(uGlow,(P.xz-uGlowO)/uGlowS);
-    vec3 L = normalize(vec3(g.g*2.-1.,.32,g.b*2.-1.));
-    float k = g.r*(.30+.90*max(0.,dot(N,L)))*exp(-max(P.y,0.)*.75);
-    float fl = 1.+.05*sin(uTime*9.+P.x*3.)+.04*sin(uTime*14.3+P.z*2.);
-    return vec3(1.45,.74,.28)*k*uWarm*fl;
+/* a soft, rounded heart with about the area of the unit circle: negative inside.
+   The shape is Inigo Quilez's exact heart, shrunk a little and grown back round. */
+export const heartGLSL = /* glsl */`
+  float heartD(vec2 p){
+    p=(vec2(abs(p.x)*.548,p.y*.572+.505)-vec2(0.,.045))/.905; float d;
+    if(p.x+p.y>1.) d=length(p-vec2(.25,.75))-.353553;
+    else { vec2 a=p-vec2(0.,1.), b=p-.5*max(p.x+p.y,0.); d=sqrt(min(dot(a,a),dot(b,b)))*sign(p.x-p.y); }
+    return (d*.905-.052)*1.79;
   }
+`;
+export function heartD(x, y) {
+  x = Math.abs(x) * .548 / .905; y = (y * .572 + .46) / .905; let d;
+  if (x + y > 1) d = Math.hypot(x - .25, y - .75) - .353553;
+  else { const k = .5 * Math.max(x + y, 0); d = Math.sqrt(Math.min(x * x + (y - 1) ** 2, (x - k) ** 2 + (y - k) ** 2)) * Math.sign(x - y); }
+  return (d * .905 - .052) * 1.79;
+}
+/* the same heart as n evenly spaced points, clockwise from the notch: [x, y, outward normal x, y, how far round 0..1] */
+export function heartPath(n, grow = 0) {
+  const at = (a) => { let lo = 0, hi = 2.4; const sx = Math.sin(a), sy = Math.cos(a); for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; heartD(sx * m, sy * m + .02) < grow ? lo = m : hi = m; } return [sx * lo, sy * lo + .02]; };
+  const N = 1440, p = Array.from({ length: N + 1 }, (_, i) => at(i / N * Math.PI * 2)), len = [0]; for (let i = 1; i <= N; i++) len.push(len[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]));
+  const out = []; let j = 0; for (let k = 0; k < n; k++) { const L = (k + .5) / n * len[N]; while (len[j + 1] < L) j++; const t = (L - len[j]) / (len[j + 1] - len[j]), x = p[j][0] + (p[j + 1][0] - p[j][0]) * t, y = p[j][1] + (p[j + 1][1] - p[j][1]) * t, e = .004; let nx = heartD(x + e, y) - heartD(x - e, y), ny = heartD(x, y + e) - heartD(x, y - e); const l = Math.hypot(nx, ny) || 1; out.push([x, y, nx / l, ny / l, (k + .5) / n]); }
+  return out;
+}
+/* lub-dub: 0..1 over one beat, t in beats */
+export const lubdub = (t) => { t -= Math.floor(t); const a = (t - .07) / .055, b = (t - .30) / .075; return Math.exp(-a * a) + .62 * Math.exp(-b * b); };
+
+export const litGLSL = /* glsl */`
+  uniform float uTime,uMirror,uFogD;
   float fogAmt(float d){ return 1.-exp(-d*d*uFogD*uFogD); }
 `;
 

@@ -49,16 +49,16 @@ function padGeometry(rings = 6, seg = 44) {
 export function makePads(pads) {
   const m = shader({
     side: T.DoubleSide,
-    vertexShader: litGLSL + `attribute vec2 iS; varying vec2 vR; varying vec3 vP,vN,vL; varying float vH;
+    vertexShader: litGLSL + `attribute vec2 iS; varying vec2 vR; varying vec3 vP,vN; varying float vH;
       void main(){ float r=position.x,a=position.y,s=iS.y*6.283; vH=iS.x;
         float w=1.+.035*sin(a*7.+s)+.02*sin(a*13.+s*2.);
         float curl=smoothstep(.62,1.,r)*(.075+.085*sin(a*3.+s)+.03*sin(a*8.+s*3.));
         vec3 q=vec3(cos(a)*r*w, curl+.018*sin(uTime*.8+s)*r, sin(a)*r*w);
         vec4 wp=modelMatrix*instanceMatrix*vec4(q,1.); vP=wp.xyz; vR=vec2(r,a);
         vec3 rd=vec3(cos(a),0.,sin(a)); float sl=smoothstep(.60,1.,r)*(.30+.34*sin(a*3.+s));
-        vN=normalize(vec3(0.,1.,0.)-rd*sl); vL=lampLight(vP*vec3(1.,uMirror,1.),vN);
+        vN=normalize(vec3(0.,1.,0.)-rd*sl);
         gl_Position=projectionMatrix*viewMatrix*wp; }`,
-    fragmentShader: skyGLSL + `uniform float uFogD; uniform vec3 uAmb; varying vec2 vR; varying vec3 vP,vN,vL; varying float vH;
+    fragmentShader: skyGLSL + `uniform float uFogD; uniform vec3 uAmb; varying vec2 vR; varying vec3 vP,vN; varying float vH;
       void main(){ float r=vR.x,a=vR.y; vec3 V=normalize(cameraPosition-vP), N=normalize(vN);
         vec3 inner=mix(vec3(.20,.50,.36),vec3(.13,.42,.42),vH), outer=mix(vec3(.05,.24,.25),vec3(.03,.18,.28),vH);
         vec3 c=mix(inner,outer,smoothstep(.05,.95,r));
@@ -73,9 +73,9 @@ export function makePads(pads) {
         vec3 gold=vec3(.97,.76,.36);
         float da=a/6.2831853*60.; vec2 dq=vec2((fract(da)-.5)*r*6.2831853/60., r-.885); float dt=1.-smoothstep(.009,.009+er*1.3,length(dq)); dt*=1.-smoothstep(.010,.03,er);
         float shin=pow(max(dot(reflect(-V,N),normalize(uMoonDir+vec3(0.,.25,0.))),0.),16.);
-        vec3 l=uAmb*(.55+.25*N.y)+uMoonCol*uMoonPow*(.16+.5*pow(max(dot(N,uMoonDir),0.),1.3))+vL*.85;
+        vec3 l=uAmb*(.55+.25*N.y)+uMoonCol*uMoonPow*(.16+.5*pow(max(dot(N,uMoonDir),0.),1.3));
         c*=l; c+=uMoonCol*uMoonPow*shin*.22;
-        c=mix(c,gold*(uAmb*.55+uMoonCol*uMoonPow*(.30+.8*shin)+vL*.8),clamp(rim*.85+dt*.75,0.,1.));
+        c=mix(c,gold*(uAmb*.55+uMoonCol*uMoonPow*(.30+.8*shin)),clamp(rim*.85+dt*.75,0.,1.));
         c*=mix(.62,1.,smoothstep(0.,.18,r));
         float d=length(cameraPosition-vP); float f=1.-exp(-d*d*uFogD*uFogD); c=mix(c,skyColor(vec3(vP.x-cameraPosition.x,.0,vP.z-cameraPosition.z)/d+vec3(0.,.012,0.)),f*.86);
         gl_FragColor=vec4(tone(c),1.); }`,
@@ -90,13 +90,13 @@ export function makePads(pads) {
 }
 
 const bloomFrag = (extra = '') => petalFrag + skyGLSL.replace('uniform vec3 uTop,uMid,uHor,uHaze,uMoonCol,uMoonDir;', 'uniform vec3 uTop,uMid,uHor,uHaze;') + `
-  uniform float uFogD; varying vec2 vQ; varying vec3 vN,vP,vL; varying vec3 vT; ${extra}
+  uniform float uFogD; varying vec2 vQ; varying vec3 vN,vP; varying vec3 vT; ${extra}
   void main(){ vec3 N=normalize(vN); float back=gl_FrontFacing?0.:1.; vec3 V=normalize(cameraPosition-vP); if(dot(N,V)<0.) N=-N;
     vec3 c=petalColor(vQ,vT.x,vT.y,back); c=mix(c,vec3(.44,.62,.36),(1.-smoothstep(.05,.24,vQ.y))*smoothstep(.55,1.,vT.x)*back);
     float d=dot(N,uMoonDir), wrap=max(0.,(d+.35)/1.35), tr=pow(max(0.,-d),1.1)*(.30+.70*vQ.y);
     float ao=mix(mix(.46,.80,back),1.,smoothstep(0.,.55,vQ.y+.14*vT.x));
-    float rim=pow(1.-max(dot(N,V),0.),3.);
-    vec3 l=uAmb*ao+uMoonCol*uMoonPow*(wrap*.46+tr*.62)+vL*(.55+.45*ao)+vT.z*vec3(1.35,.80,.42)*(1.-vQ.y)*1.1;
+    float rim=pow(max(1.-max(dot(N,V),0.),0.),3.);
+    vec3 l=uAmb*ao+uMoonCol*uMoonPow*(wrap*.46+tr*.62)+vT.z*vec3(1.35,.80,.42)*(1.-vQ.y)*1.1;
     vec3 o=c*l+uMoonCol*uMoonPow*rim*.20;
     float ds=length(cameraPosition-vP), f=1.-exp(-ds*ds*uFogD*uFogD);
     o=mix(o,skyColor(vec3(vP.x-cameraPosition.x,0.,vP.z-cameraPosition.z)/ds+vec3(0.,.012,0.)),f*.80);
@@ -106,11 +106,11 @@ export function makeField(blooms, rng) {
   const seen = [], n = blooms.length, fine = lotusGeometry(FIELD_LAYERS, 6, 10, () => { const v = rng(); seen.push(v); return v; }), plain = () => { let i = 0; return lotusGeometry(FIELD_LAYERS, 4, 6, () => seen[i++]); };
   const m = shader({
     side: T.DoubleSide,
-    vertexShader: litGLSL + petalGLSL + `attribute vec2 aUv; attribute vec4 aPet; attribute vec4 iB; uniform float uOpen; varying vec2 vQ; varying vec3 vN,vP,vL,vT;
+    vertexShader: litGLSL + petalGLSL + `attribute vec2 aUv; attribute vec4 aPet; attribute vec4 iB; uniform float uOpen; varying vec2 vQ; varying vec3 vN,vP,vT;
       void main(){ vec3 p,nn; float b=clamp(iB.x*uOpen,0.,1.); petalFrame(aUv,aPet,b,p,nn);
         float sw=sin(uTime*.7+iB.z)*.045+sin(uTime*1.3+iB.z*2.)*.018; p.x+=sw*(p.y+.6); 
         vec4 w=modelMatrix*instanceMatrix*vec4(p,1.); vP=w.xyz; vQ=aUv; vN=normalize(mat3(modelMatrix)*mat3(instanceMatrix)*nn);
-        vT=vec3(aPet.y,iB.y,0.); vL=lampLight(vP*vec3(1.,uMirror,1.),vN*vec3(1.,uMirror,1.)); gl_Position=projectionMatrix*viewMatrix*w; }`,
+        vT=vec3(aPet.y,iB.y,0.); gl_Position=projectionMatrix*viewMatrix*w; }`,
     fragmentShader: bloomFrag(), uniforms: { uOpen: { value: 1 } },
   });
   const set = (g, list) => {
@@ -122,8 +122,8 @@ export function makeField(blooms, rng) {
   // stems
   const sg = new T.CylinderGeometry(.016, .022, 1, 6, 1, true); sg.translate(0, .5, 0);
   const sm = shader({
-    vertexShader: litGLSL + `varying vec3 vP,vL; varying float vY; void main(){ vec4 w=modelMatrix*instanceMatrix*vec4(position,1.); w.x+=sin(uTime*.7)*.004; vP=w.xyz; vY=position.y; vL=lampLight(vP*vec3(1.,uMirror,1.),vec3(0.,0.,1.)); gl_Position=projectionMatrix*viewMatrix*w; }`,
-    fragmentShader: `uniform vec3 uAmb,uMoonCol; varying vec3 vP,vL; varying float vY; void main(){ gl_FragColor=vec4(vec3(.22,.46,.30)*(uAmb*.8+uMoonCol*.16+vL),1.); }`,
+    vertexShader: litGLSL + `varying vec3 vP; varying float vY; void main(){ vec4 w=modelMatrix*instanceMatrix*vec4(position,1.); w.x+=sin(uTime*.7)*.004; vP=w.xyz; vY=position.y; gl_Position=projectionMatrix*viewMatrix*w; }`,
+    fragmentShader: `uniform vec3 uAmb,uMoonCol; varying vec3 vP; varying float vY; void main(){ gl_FragColor=vec4(vec3(.22,.46,.30)*(uAmb*.8+uMoonCol*.16),1.); }`,
   });
   const st = new T.InstancedMesh(sg, sm, n);
   blooms.forEach((b, i) => st.setMatrixAt(i, M.compose(P.set(b.x, -.12, b.z), Q.identity(), S.set(1, b.h + .15, 1))));
@@ -135,9 +135,9 @@ export function makeHero(rng) {
   const g = lotusGeometry(HERO_LAYERS, 12, 22, rng);
   const m = shader({
     side: T.DoubleSide, uniforms: { uBloom: { value: 0 }, uInner: { value: 0 } },
-    vertexShader: litGLSL + petalGLSL + `attribute vec2 aUv; attribute vec4 aPet; uniform float uBloom,uInner; varying vec2 vQ; varying vec3 vN,vP,vL,vT;
+    vertexShader: litGLSL + petalGLSL + `attribute vec2 aUv; attribute vec4 aPet; uniform float uBloom,uInner; varying vec2 vQ; varying vec3 vN,vP,vT;
       void main(){ vec3 p,nn; petalFrame(aUv,aPet,uBloom,p,nn); vec4 w=modelMatrix*vec4(p,1.); vP=w.xyz; vQ=aUv; vN=normalize(mat3(modelMatrix)*nn);
-        vT=vec3(aPet.y,.12,uInner); vL=lampLight(vP*vec3(1.,uMirror,1.),vN*vec3(1.,uMirror,1.)); gl_Position=projectionMatrix*viewMatrix*w; }`,
+        vT=vec3(aPet.y,.12,uInner); gl_Position=projectionMatrix*viewMatrix*w; }`,
     fragmentShader: bloomFrag(),
   });
   const o = new T.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 2; o.uni = m.uniforms; return o;

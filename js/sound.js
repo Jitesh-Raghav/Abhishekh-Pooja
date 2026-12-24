@@ -1,14 +1,12 @@
-/* All the sound is made here, nothing is downloaded: a tanpura underneath, a santoor
-   that wanders through one pentatonic scale, a temple bell, and a tune that thirty
-   lamps play one note at a time. Set `song` in words.js to use a recording instead. */
+/* All the sound is made here, nothing is downloaded: a tanpura underneath, a santoor that
+   wanders through one pentatonic scale over soft electric-piano chords, a bell, and a
+   heartbeat. Set `song` in words.js to use a recording instead. */
 
 const SA = 146.83, LEVEL = 1.3;                         // D3, overall loudness
 const hz = (semi) => SA * Math.pow(2, semi / 12);
 const SCALE = [0, 2, 4, 7, 9];                          // sa re ga pa dha
 const step = (n) => SCALE[((n % 5) + 5) % 5] + 12 * Math.floor(n / 5);
 
-/* the lamps' tune, in scale steps: it climbs, turns round, and comes home */
-const TUNE = [5, 7, 8, 7, 5, 4, 5, 7, 8, 9, 10, 9, 8, 7, 8, 10, 12, 11, 10, 8, 9, 10, 8, 7, 5, 7, 8, 7, 6, 5];
 /* the santoor's phrases, [beat, scale step], over a slow twelve-beat round */
 const PHRASES = [
   [[0, 7], [1.5, 8], [3, 10], [6, 9], [7.5, 8], [9, 7]],
@@ -19,6 +17,9 @@ const PHRASES = [
 ];
 /* the broken chord under each phrase, lowest string first */
 const HANDS = [[0, 7, 12, 16], [-3, 4, 9, 12], [-8, 7, 12, 16], [-5, 2, 7, 14], [0, 7, 14, 16]];
+
+/* the piano's chords for the same rounds: open, a little jazzy */
+const CHORDS = [[4, 7, 11, 14], [0, 4, 9, 11], [4, 9, 14, 16], [2, 7, 9, 14], [4, 7, 14, 19]];
 
 /* one struck string (Karplus-Strong), as samples: a pair of wires a hair apart, so it shimmers */
 function pluck(rate, f, secs, soft, decay) {
@@ -94,6 +95,8 @@ export class Sound {
     const B = .46, t0 = this.nextRound, r = this.round++, i = [0, 1, 0, 2, 3, 4, 2, 3][r % 8], e = this.energy, hand = HANDS[i];
     // left hand: slow broken chord
     const pat = e > .6 ? [0, 1.5, 3, 4.5, 6, 7.5, 9, 10.5] : [0, 3, 6, 9]; pat.forEach((b, k) => this.string(hand[k % 4] - (e > .6 && k % 4 === 0 && hand[0] === 0 ? 12 : 0), t0 + b * B + this.jit(), .15 + .10 * e, .5, -.2 + .12 * (k % 4)));
+    // the piano: one warm chord, and half of it again
+    this.keys(CHORDS[i], t0, .15 + .05 * e, 5.2); if (e > .45) this.keys(CHORDS[i].slice(1), t0 + 6 * B, .09 + .04 * e, 3.4);
     // right hand: the phrase, resting on some rounds when the night is quiet
     if (e > .5 || r % 2 === 0) for (const [b, n] of PHRASES[i]) { const s = step(n), t = t0 + b * B + this.jit(); this.string(s, t, .26 + .12 * e, .75, .18); if (b % 3 === 0 && e > .3) this.string(s, t + .115, .08 + .05 * e, .8, .24); if (e > .8) this.string(s + 12, t + .02, .07, 1, .35); }
     this.nextRound += 12 * B;
@@ -116,18 +119,30 @@ export class Sound {
     for (const s of semis) for (const d of [-5, 4]) { const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = hz(s); o.detune.value = d; const a = ctx.createGain(); a.gain.value = 1 / semis.length; o.connect(a).connect(f); o.start(t); o.stop(t + secs + .1); }
   }
 
-  /* the first flame: a breath of fire, then the bell, then the whole sky */
-  ignite() {
-    const { ctx } = this; if (!ctx) return; const t = ctx.currentTime + .02, n = ctx.createBufferSource(), len = ctx.sampleRate * 1.6, b = ctx.createBuffer(1, len, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1; n.buffer = b;
-    const f = ctx.createBiquadFilter(), g = ctx.createGain(); f.type = 'bandpass'; f.Q.value = .8; f.frequency.setValueAtTime(420, t); f.frequency.exponentialRampToValueAtTime(1900, t + .16); f.frequency.exponentialRampToValueAtTime(260, t + 1.3); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.26, t + .06); g.gain.exponentialRampToValueAtTime(.001, t + 1.4); n.connect(f).connect(g).connect(this.master); g.connect(this.room); n.start(t);
-    this.bell(hz(12), .20, t + .32, 9); this.bell(hz(24), .05, t + .34, 6); setTimeout(() => this.pad([-12, 0, 7, 12, 16], .20, 9), 1300);
+  /* a soft electric piano: one sine ringing inside another */
+  keys(semis, t, gain, secs) {
+    const { ctx } = this, lp = ctx.createBiquadFilter(), out = ctx.createGain(), w = ctx.createGain(); lp.type = 'lowpass'; lp.frequency.value = 1900; lp.Q.value = .3; out.gain.value = gain; w.gain.value = .55; lp.connect(out).connect(this.music); out.connect(w).connect(this.room); t = Math.max(t, ctx.currentTime);
+    semis.forEach((s, i) => { const f = hz(s), st = t + i * .028, a = 1 / semis.length, car = ctx.createOscillator(), mod = ctx.createOscillator(), depth = ctx.createGain(), g = ctx.createGain(); car.frequency.value = mod.frequency.value = f; car.detune.value = (i % 2 ? 3 : -3); depth.gain.setValueAtTime(f * 1.15, st); depth.gain.exponentialRampToValueAtTime(f * .10, st + 1.3); mod.connect(depth).connect(car.frequency);
+      g.gain.setValueAtTime(0, st); g.gain.linearRampToValueAtTime(a, st + .012); g.gain.exponentialRampToValueAtTime(a * .34, st + 1.1); g.gain.exponentialRampToValueAtTime(.0005, st + secs); car.connect(g).connect(lp); for (const o of [car, mod]) { o.start(st); o.stop(st + secs + .05); } });
   }
-  note(n) { const { ctx } = this; if (!ctx || ctx.state !== 'running') return; const s = step(TUNE[n % TUNE.length]), t = ctx.currentTime + .01; this.bell(hz(s + 12), .085, t, 3.4); this.string(s, t, .26, .9, 0, this.master); }
-  chord() { const { ctx } = this; if (!ctx || ctx.state !== 'running') return; const t = ctx.currentTime; [0, 7, 12, 16, 19, 24, 28].forEach((s, i) => this.bell(hz(s), .10, t + i * .11, 6)); this.pad([-12, 0, 7, 12, 16], .24, 8); }
+  /* lub-dub, tuned high enough for a phone speaker to carry it */
+  beat(v = .6) {
+    const { ctx } = this; if (!ctx || ctx.state !== 'running') return;
+    for (const [dt, f, a] of [[.05, 118, 1], [.05 + .23 * Math.min(1, 1.25 - v * .4), 92, .68]]) { const t = ctx.currentTime + dt, o = ctx.createOscillator(), h = ctx.createOscillator(), hg = ctx.createGain(), g = ctx.createGain(); o.frequency.setValueAtTime(f * 1.7, t); o.frequency.exponentialRampToValueAtTime(f * .62, t + .11); h.type = 'triangle'; h.frequency.setValueAtTime(f * 5.2, t); h.frequency.exponentialRampToValueAtTime(f * 2.3, t + .10); hg.gain.setValueAtTime(.85, t); hg.gain.exponentialRampToValueAtTime(.18, t + .2);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.38 * a * v, t + .010); g.gain.exponentialRampToValueAtTime(.001, t + .26); o.connect(g); h.connect(hg).connect(g); g.connect(this.master); for (const n of [o, h]) { n.start(t); n.stop(t + .3); } }
+  }
+  get live() { return this.ctx && this.ctx.state === 'running'; }
+  /* she touches the heart: two beats, a bell, and the sky opens */
+  wake() { const { ctx } = this; if (!ctx) return; const go = () => { this.beat(1); setTimeout(() => this.beat(.8), 830); const t = ctx.currentTime; this.bell(hz(12), .17, t + .30, 9); this.bell(hz(24), .05, t + .34, 6); setTimeout(() => this.pad([-12, 0, 7, 12, 16], .20, 9), 1200); }; ctx.state === 'running' ? go() : ctx.resume?.().then(go).catch(() => {}); }
+  run(steps, gap, gain) { const t = this.ctx.currentTime + .01; steps.forEach((n, i) => { const s = step(n); this.string(s, t + i * gap, gain, .9, (i / steps.length - .5) * .5, this.master); this.bell(hz(s + 12), gain * .22, t + i * gap, 2.6); }); }
+  found() { if (!this.live) return; this.run([5, 7, 8, 10, 12], .10, .22); this.pad([0, 7, 12, 16, 21], .18, 6); }
+  like() { if (!this.live) return; this.run([7, 9, 12], .07, .24); }
+  tap() { if (!this.live) return; const n = 5 + Math.floor(Math.random() * 6); this.string(step(n), this.ctx.currentTime + .005, .15, .9, Math.random() - .5, this.master); }
+  yes() { if (!this.live) return; this.run([0, 2, 5, 7, 8, 10, 12, 13, 15], .085, .15); this.pad([-12, 0, 7, 12, 16], .20, 9); const t = this.ctx.currentTime; [0, 7, 12, 16, 24].forEach((s, i) => this.bell(hz(s), .06, t + .8 + i * .10, 6)); }
 
   /* follow the story: how lively the santoor is, and one soft note for every day of the month */
-  scene(k) {
-    const { ctx } = this; if (!ctx) return; this.energy = k.lanterns > .4 ? 1 : k.photo > .5 ? .8 : k.river > .5 ? .62 : k.pour > .1 && k.altar > .5 ? .5 : .32;
+  scene(k, ring) {
+    const { ctx } = this; if (!ctx) return; this.energy = k.lanterns > .4 ? 1 : k.photo > .5 ? .8 : ring ? .62 : k.beat > .6 && k.altar < .5 ? .26 : k.pour > .1 && k.altar > .5 ? .5 : .34;
     const day = Math.round(k.now); if (day !== this.day) { this.day = day; if (k.lunar > .5 && ctx.state === 'running' && ctx.currentTime > this.cut) { this.cut = ctx.currentTime + .05; const full = Math.abs(day - 15) / 15; this.string(step(Math.round(full * 9) + 1) , ctx.currentTime, .17, .9, (day / 30 - .5) * .8, this.master); } }
     const ph = k.photo > .55; if (ph && !this.sawPhoto) this.pad([0, 7, 12, 16, 21], .22, 8); this.sawPhoto = ph;
     const la = k.lanterns > .4; if (la && !this.sawSky) { this.pad([-12, 0, 7, 12, 16], .26, 10); this.bell(hz(12), .13, ctx.currentTime, 8); } this.sawSky = la;

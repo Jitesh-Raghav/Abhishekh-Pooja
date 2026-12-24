@@ -55,11 +55,9 @@ python3 -m http.server
 
 There is nothing to build. Any host that serves plain files works.
 
-**GitHub Pages:** in this repository open Settings, then Pages. Under "Branch" choose `main` and `/ (root)`, and save. After a minute or two the site is at <https://jitesh-raghav.github.io/Abhishekh-Pooja/>. On a free GitHub account this needs the repository to be public. Every later push updates the site by itself.
+**Netlify (free, and you choose the name in the link):** sign in at <https://app.netlify.com/start> with GitHub, pick this repository, name the project, and deploy. The site is then at `https://PROJECT-NAME.netlify.app`, and every later push updates it by itself. `netlify.toml` writes that address into the page, so WhatsApp can show the picture under the link. Keep the repository public while you deploy: on the free plan Netlify can hold back updates to a private one until the account owner approves them.
 
-**Netlify or Vercel:** import this repository and deploy it with no build command. This also works while the repository is private.
-
-The address is written into `index.html` twice, in the `og:url` and `og:image` lines, because WhatsApp needs the full address to show the picture under the link. If the site ever moves, change it there.
+**GitHub Pages:** in this repository open Settings, then Pages. Under "Branch" choose `main` and `/ (root)`, and save. The link starts with the name of the account that owns the repository, so to choose that name, move the repository to a free GitHub organization first. On a free account the repository has to be public. Then open `index.html` and write the full address in the `og:image` line, or WhatsApp may not show the picture.
 
 The page asks search engines not to list it, but anyone who has the link can open it.
 

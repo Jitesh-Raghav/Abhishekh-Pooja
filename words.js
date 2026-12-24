@@ -12,7 +12,7 @@ window.WORDS = {
              first number  0 = far left … 1 = far right
              second number 0 = top      … 1 = bottom
      zoom  = 1 shows as much as fits, 1.3 goes closer. */
-  photo: { src: `photo.jpg`, alt: `Pooja and Abhishekh`, focus: [0.5, 0.5], zoom: 1 },
+  photo: { src: `photo.jpg`, alt: `Abhishekh and Pooja dancing at their engagement`, focus: [0.5, 0.5], zoom: 1 },
 
   /* Optional: put a song file next to this one (say, song.mp3) and write its name
      here to play it instead of the built-in music. */

@@ -62,7 +62,7 @@ export function makeMoon(tex, photo) {
   const disc = new T.Mesh(quad(), shader({
     transparent: true, depthWrite: false, uniforms: uni, vertexShader: vs('1.26'),
     fragmentShader: heartGLSL + `varying vec2 vQ; uniform sampler2D uTex,uPhotoTex; uniform float uPhase,uPhoto,uGain,uIn,uMirror,uHeart; uniform vec3 uTint,uTop,uMid;
-      void main(){ float s=mix(length(vQ)-1.,heartD(vQ),uHeart); float fw=fwidth(s); float a=1.-smoothstep(-fw*1.5,0.,s); if(a<=0.) discard; float r=clamp(1.+s,0.,1.);
+      void main(){ float s=mix(length(vQ)-1.,heartD(vQ)-.05*uPhoto,uHeart); /* the picture reaches in under the roses */ float fw=fwidth(s); float a=1.-smoothstep(-fw*1.5,0.,s); if(a<=0.) discard; float r=clamp(1.+s,0.,1.);
         float z=sqrt(max(0.,1.-dot(vQ,vQ))); vec3 n=vec3(vQ,z);
         float t=texture2D(uTex,vQ*mix(.494,.392,uHeart)+.5).r; t=mix(t,.42+.52*t,uHeart);
         vec3 L=vec3(sin(uPhase),0.,-cos(uPhase));

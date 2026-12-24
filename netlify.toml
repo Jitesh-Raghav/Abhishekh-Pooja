@@ -1,0 +1,5 @@
+# Nothing to build. Netlify only writes the site's own address into the page,
+# because WhatsApp needs the full address to show the picture under the link.
+[build]
+  publish = "."
+  command = '''sed -i "s|\"og.jpg\"|\"$URL/og.jpg\"|" index.html'''

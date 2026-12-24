@@ -55,11 +55,11 @@ python3 -m http.server
 
 There is nothing to build. Any host that serves plain files works.
 
-**GitHub Pages:** in this repository open Settings, then Pages. Under "Branch" choose `main` and `/ (root)`, and save. After a minute or two the site is at `https://YOUR-USERNAME.github.io/Abhishekh-Pooja/`. On a free GitHub account this needs the repository to be public.
+**GitHub Pages:** in this repository open Settings, then Pages. Under "Branch" choose `main` and `/ (root)`, and save. After a minute or two the site is at <https://jitesh-raghav.github.io/Abhishekh-Pooja/>. On a free GitHub account this needs the repository to be public. Every later push updates the site by itself.
 
 **Netlify or Vercel:** import this repository and deploy it with no build command. This also works while the repository is private.
 
-After it is online, open `index.html` and change `og.jpg` in the `og:image` line to the full address, for example `https://YOUR-USERNAME.github.io/Abhishekh-Pooja/og.jpg`. WhatsApp needs the full address to show the picture under the link.
+The address is written into `index.html` twice, in the `og:url` and `og:image` lines, because WhatsApp needs the full address to show the picture under the link. If the site ever moves, change it there.
 
 The page asks search engines not to list it, but anyone who has the link can open it.
 

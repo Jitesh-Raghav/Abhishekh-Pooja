@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en" class="locked">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pooja, look up</title>
+<meta name="description" content="One full moon later. Open it with the sound on.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#080d34">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Pooja, look up">
+<meta property="og:description" content="One full moon later. Open it with the sound on.">
+<meta property="og:image" content="og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="preload" href="fonts/rozha-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/gotu-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+<script src="words.js"></script>
+<script>if (location.protocol === 'file:') addEventListener('DOMContentLoaded', function () { document.querySelector('#gate .line').textContent = 'Browsers block parts of this page when it is opened straight from a folder. README.md shows how to preview it.'; document.documentElement.classList.add('ready'); document.getElementById('light').hidden = true; });</script>
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+
+<canvas id="night" aria-hidden="true"></canvas>
+
+<div id="bar" hidden>
+  <svg id="moonlet" viewBox="-12 -12 24 24" aria-hidden="true"><circle r="10"/><path/></svg>
+  <button id="sound" type="button" aria-pressed="true" aria-label="Sound">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path class="on" d="M4 10v4M8 7v10M12 4v16M16 8v8M20 10v4"/><path class="off" d="M4 12h.01M8 12h.01M12 12h.01M16 12h.01M20 12h.01"/></svg>
+  </button>
+</div>
+
+<section id="gate" aria-label="Light the lamp">
+  <p class="to" data-w="gate.name"></p>
+  <p class="line" data-w="gate.line"></p>
+  <button id="light" type="button"><span class="ring"></span><span class="hint" data-w="gate.hint"></span></button>
+  <div id="load" role="status" aria-label="Loading"><i></i></div>
+</section>
+
+<main id="story">
+
+  <section class="scene" id="hero" style="--len:230">
+    <div class="stage">
+      <h1 class="names" id="names"><span class="n1" data-w="hero.one"></span> <span class="amp">&amp;</span> <span class="n2" data-w="hero.two"></span></h1>
+      <div class="names ink" id="ink" aria-hidden="true"><span class="n1" data-w="hero.one"></span> <span class="amp">&amp;</span> <span class="n2" data-w="hero.two"></span></div>
+      <p class="line under" id="heroline" data-w="hero.line"></p>
+      <div class="cue" id="cue" aria-hidden="true"><i></i></div>
+    </div>
+  </section>
+
+  <section class="scene" id="meaning" style="--len:480">
+    <div class="stage">
+      <div class="beat word one" data-a=".03" data-b=".50"><p class="title" data-w="names.one.title"></p><p class="line" data-w="names.one.means"></p><p class="deva" lang="hi" data-w="names.one.word"></p></div>
+      <div class="beat word two" data-a=".25" data-b=".50"><p class="deva" lang="hi" data-w="names.two.word"></p><p class="title" data-w="names.two.title"></p><p class="line" data-w="names.two.means"></p></div>
+      <p class="beat big say" data-a=".56" data-b=".75" data-split data-w="names.then"></p>
+      <p class="beat big say" data-a=".79" data-b=".98" data-split data-w="names.last"></p>
+    </div>
+  </section>
+
+  <section class="scene" id="month" style="--len:640">
+    <div class="stage">
+      <div class="night"><p class="date" id="date" aria-hidden="true"></p><div id="nights"></div></div>
+    </div>
+  </section>
+
+  <section class="scene" id="picture" style="--len:270">
+    <div class="stage">
+      <img id="photo" alt="" hidden>
+      <div class="beat under-photo" data-a=".34" data-b=".96"><p class="big" lang="hi" data-w="photoLine.hindi"></p><p class="line" data-w="photoLine.english"></p></div>
+    </div>
+  </section>
+
+  <section id="post">
+    <div class="hold"><article id="letter"><div class="sheet"></div></article></div>
+  </section>
+
+  <section class="scene" id="river" style="--len:300">
+    <div class="stage" id="water">
+      <div class="beat head" data-a=".04" data-b=".985"><h2 class="big" data-w="river.title"></h2><p class="line" id="riverhint" data-w="river.hint"></p></div>
+      <div class="beat foot" data-a=".04" data-b=".985"><p id="promise" aria-live="polite"></p><p id="count"></p><button id="readall" type="button" data-w="river.readAll" hidden></button></div>
+      <div id="lampkeys" class="sr"></div>
+    </div>
+  </section>
+
+  <section class="scene" id="end" style="--len:360">
+    <div class="stage">
+      <h2 class="beat huge" data-a=".16" data-b=".52" data-split data-w="finale.big"></h2>
+      <div class="beat last" data-a=".62" data-b="2"><p class="big" data-split data-w="finale.lookUp"></p><p class="line" id="moonline"></p><p class="sign" data-w="finale.sign"></p><button id="again" type="button" data-w="finale.again"></button></div>
+    </div>
+  </section>
+
+</main>
+
+<dialog id="all" aria-labelledby="alltitle"><div class="paper"><h2 id="alltitle" data-w="river.title"></h2><ol id="list"></ol><p class="by" data-w="letter.sign"></p><button id="fold" type="button" data-w="river.close"></button></div></dialog>
+
+<noscript><p style="position:fixed;inset:0;display:grid;place-items:center;padding:2rem;text-align:center;background:#080d34;color:#fbf3e4">This little surprise needs JavaScript to be switched on.</p></noscript>
+</body>
+</html>
